@@ -2,11 +2,38 @@ import { getAllProviders } from "../../api/providerApi";
 import Dropdown from "../Dropdown/Dropdown.jsx";
 import React, {useEffect, useState} from "react";
 import Tags from "../Tags/Tags.jsx";
-import {find, forEach, sortBy} from "lodash";
+import {find, forEach, some, sortBy} from "lodash";
 import PropTypes from "prop-types";
 import {injectIntl} from "react-intl";
 import {getValidProviders} from "../../helper";
 import {availableForAppointments, PROVIDER_RESPONSES} from "../../constants";
+
+const createProviderOption = provider => ({
+  value: provider.uuid,
+  label: provider.person.display,
+  comments: null,
+  response: PROVIDER_RESPONSES.ACCEPTED
+});
+
+const isAvailableForAppointments = provider =>
+  some(
+    provider && provider.attributes,
+    attribute =>
+      !attribute.voided &&
+      attribute.value &&
+      attribute.attributeType &&
+      attribute.attributeType.display === availableForAppointments
+  );
+
+export const createDropdownOptions = results => {
+  const options = [];
+  forEach(results, provider => {
+    if (isAvailableForAppointments(provider)) {
+      options.push(createProviderOption(provider));
+    }
+  });
+  return sortBy(options, providerOption => providerOption.label.toLowerCase());
+};
 
 const ProviderSearch = props => {
   const {
@@ -28,30 +55,6 @@ const ProviderSearch = props => {
     id: "PLACEHOLDER_APPOINTMENT_CREATE_SEARCH_PROVIDER",
     defaultMessage: "Choose Provider"
   });
-
-  const createProviderOption = provider => ({
-    value: provider.uuid,
-    label: provider.person.display,
-    comments: null,
-    response: PROVIDER_RESPONSES.ACCEPTED
-  });
-
-  const createDropdownOptions = results => {
-    const options = [];
-    forEach(results, provider => {
-      if (
-        provider.attributes.length > 0
-          ? provider.attributes[0].attributeType.display ===
-          availableForAppointments
-          : false
-      ) {
-        options.push(createProviderOption(provider));
-      }
-    });
-    return sortBy(options, providerOption =>
-      providerOption.label.toLowerCase()
-    )
-  };
 
   const [allProviders, setAllProviders] = useState([])
   const [providerOptions, setProviderOptions] = useState([])
