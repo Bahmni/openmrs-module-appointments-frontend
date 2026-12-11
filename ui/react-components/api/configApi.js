@@ -29,10 +29,11 @@ export const getAppConfigs = async ({appName}) => {
     return bahmniConfig.data;
 };
 
-export const getFromGlobalProperty = async (propertyName) => {
+export const getAppSettingValue = async (propertyName, module = 'core') => {
     try {
-        const response = await axios.get(`/openmrs/ws/rest/v1/bahmnicore/sql/globalproperty?property=${propertyName}`);
-        return response.data;
+        const response = await axios.get(`/openmrs/ws/rest/v1/bahmni/app/setting?module=${module}`);
+        const setting = (response.data || []).find((entry) => entry.property === propertyName);
+        return setting ? setting.value : null;
     } catch (error) {
         console.error(error);
         return null;
