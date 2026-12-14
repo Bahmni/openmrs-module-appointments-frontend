@@ -1,5 +1,6 @@
-import {DEFAULT_MAX_APPOINTMENT_PROVIDERS, minDurationForAppointment, PROVIDER_RESPONSES, enableAppointmentPriorityOption} from "./constants";
+import {DEFAULT_MAX_APPOINTMENT_PROVIDERS, minDurationForAppointment, PROVIDER_RESPONSES, enableAppointmentPriorityOption, availableForAppointments} from "./constants";
 import moment from "moment";
+import {some} from "lodash";
 
 export const isSpecialitiesEnabled = appConfig => {
     if (appConfig)
@@ -39,6 +40,16 @@ export const isServiceTypeEnabled = appConfig => {
 export const isActiveProvider = function (provider) {
     return provider.response !== PROVIDER_RESPONSES.CANCELLED;
 };
+
+export const isAvailableForAppointments = provider =>
+    !!provider && !provider.retired && some(
+        provider.attributes,
+        attribute => !!attribute
+            && !attribute.voided
+            && attribute.value
+            && attribute.attributeType
+            && attribute.attributeType.display === availableForAppointments
+    );
 
 export const getValidProviders = providers => {
     return providers && providers.filter(isActiveProvider);

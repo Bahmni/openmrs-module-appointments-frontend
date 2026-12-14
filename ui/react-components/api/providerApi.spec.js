@@ -2,6 +2,11 @@ import React from 'react';
 import mockAxios from 'jest-mock-axios';
 import {getAllProviders} from "./providerApi";
 import {providerUrl, providerParams} from "../config";
+import {availableForAppointments} from "../constants";
+
+const attr = (display, value = true, voided = false) => ({attributeType: {display}, value, voided});
+const provider = (uuid, attributes, retired = false) => ({uuid, retired, attributes});
+const respondWith = results => mockAxios.get.mockImplementationOnce(() => Promise.resolve({data: {results}}));
 
 afterEach(() => {
     mockAxios.reset();
@@ -115,4 +120,29 @@ describe('Provider Api', () => {
         expect(allProviders[0]).toEqual(mockResponse.results[1]);
     });
 
+
+    describe('availability filtering', () => {
+        it('should include a provider whose available attribute is not the first attribute', async () => {
+            respondWith([provider('p1', [attr('X'), attr('Y'), attr(availableForAppointments)])]);
+
+            const providers = await getAllProviders();
+
+            expect(providers.map(p => p.uuid)).toEqual(['p1']);
+        });
+
+        it('should exclude retired, voided, falsy-valued and unrelated providers', async () => {
+            respondWith([
+                provider('retired', [attr(availableForAppointments)], true),
+                provider('voided', [attr(availableForAppointments, true, true)]),
+                provider('falsy', [attr(availableForAppointments, false)]),
+                provider('other', [attr('Other')]),
+                provider('none', []),
+                provider('ok', [attr('X'), attr(availableForAppointments)])
+            ]);
+
+            const providers = await getAllProviders();
+
+            expect(providers.map(p => p.uuid)).toEqual(['ok']);
+        });
+    });
 });

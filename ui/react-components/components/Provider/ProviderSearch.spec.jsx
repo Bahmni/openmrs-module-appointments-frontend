@@ -170,6 +170,30 @@ describe('createDropdownOptions', () => {
             expect(options).toEqual([]);
         });
 
+        it('should skip null or undefined entries in the attributes array', () => {
+            const options = createDropdownOptions([
+                provider('u1', 'Alice', [null, undefined, available()]),
+                provider('u2', 'Bob', [null, undefined])
+            ]);
+
+            expect(options.map(o => o.label)).toEqual(['Alice']);
+        });
+
+        it('should skip a provider that has no person or person display instead of throwing', () => {
+            const noPerson = {uuid: 'u1', attributes: [available()]};
+            const noDisplay = {uuid: 'u2', person: {}, attributes: [available()]};
+
+            const options = createDropdownOptions([noPerson, noDisplay, provider('u3', 'Alice', [available()])]);
+
+            expect(options.map(o => o.label)).toEqual(['Alice']);
+        });
+
+        it('should exclude retired provider even when available attribute is set', () => {
+            const retired = {...provider('u1', 'Alice', [available()]), retired: true};
+
+            expect(createDropdownOptions([retired])).toEqual([]);
+        });
+
         it('should exclude provider that has other attributes but not the available one', () => {
             const options = createDropdownOptions([provider('u1', 'Alice', [attr('Other'), attr('Another')])]);
 
@@ -180,6 +204,20 @@ describe('createDropdownOptions', () => {
     describe('Edge Cases', () => {
         it.each([[undefined], [null], [[]]])('should return an empty list for results %p', results => {
             expect(createDropdownOptions(results)).toEqual([]);
+        });
+
+        it.each([['available for appointments'], ['Available For Appointments'], ['Available for appointments ']])(
+            'should exclude a near-miss attributeType display %p', display => {
+                expect(createDropdownOptions([provider('u1', 'Alice', [attr(display)])])).toEqual([]);
+            });
+
+        it('should return a single option when the same provider uuid appears more than once', () => {
+            const options = createDropdownOptions([
+                provider('u1', 'Alice', [available()]),
+                provider('u1', 'Alice', [available()])
+            ]);
+
+            expect(options.map(o => o.value)).toEqual(['u1']);
         });
 
         it('should not throw for an attribute without an attributeType', () => {

@@ -2,11 +2,11 @@ import { getAllProviders } from "../../api/providerApi";
 import Dropdown from "../Dropdown/Dropdown.jsx";
 import React, {useEffect, useState} from "react";
 import Tags from "../Tags/Tags.jsx";
-import {find, forEach, some, sortBy} from "lodash";
+import {find, forEach, sortBy, uniqBy} from "lodash";
 import PropTypes from "prop-types";
 import {injectIntl} from "react-intl";
-import {getValidProviders} from "../../helper";
-import {availableForAppointments, PROVIDER_RESPONSES} from "../../constants";
+import {getValidProviders, isAvailableForAppointments} from "../../helper";
+import {PROVIDER_RESPONSES} from "../../constants";
 
 const createProviderOption = provider => ({
   value: provider.uuid,
@@ -15,24 +15,14 @@ const createProviderOption = provider => ({
   response: PROVIDER_RESPONSES.ACCEPTED
 });
 
-const isAvailableForAppointments = provider =>
-  some(
-    provider && provider.attributes,
-    attribute =>
-      !attribute.voided &&
-      attribute.value &&
-      attribute.attributeType &&
-      attribute.attributeType.display === availableForAppointments
-  );
-
 export const createDropdownOptions = results => {
   const options = [];
   forEach(results, provider => {
-    if (isAvailableForAppointments(provider)) {
+    if (isAvailableForAppointments(provider) && provider.person && provider.person.display) {
       options.push(createProviderOption(provider));
     }
   });
-  return sortBy(options, providerOption => providerOption.label.toLowerCase());
+  return sortBy(uniqBy(options, 'value'), providerOption => providerOption.label.toLowerCase());
 };
 
 const ProviderSearch = props => {
