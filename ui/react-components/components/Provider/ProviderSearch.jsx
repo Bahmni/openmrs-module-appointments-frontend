@@ -2,11 +2,28 @@ import { getAllProviders } from "../../api/providerApi";
 import Dropdown from "../Dropdown/Dropdown.jsx";
 import React, {useEffect, useState} from "react";
 import Tags from "../Tags/Tags.jsx";
-import {find, forEach, sortBy} from "lodash";
+import {find, forEach, sortBy, uniqBy} from "lodash";
 import PropTypes from "prop-types";
 import {injectIntl} from "react-intl";
-import {getValidProviders} from "../../helper";
-import {availableForAppointments, PROVIDER_RESPONSES} from "../../constants";
+import {getValidProviders, isAvailableForAppointments} from "../../helper";
+import {PROVIDER_RESPONSES} from "../../constants";
+
+const createProviderOption = provider => ({
+  value: provider.uuid,
+  label: provider.person.display,
+  comments: null,
+  response: PROVIDER_RESPONSES.ACCEPTED
+});
+
+export const createDropdownOptions = results => {
+  const options = [];
+  forEach(results, provider => {
+    if (isAvailableForAppointments(provider) && provider.person && provider.person.display) {
+      options.push(createProviderOption(provider));
+    }
+  });
+  return sortBy(uniqBy(options, 'value'), providerOption => providerOption.label.toLowerCase());
+};
 
 const ProviderSearch = props => {
   const {
@@ -28,30 +45,6 @@ const ProviderSearch = props => {
     id: "PLACEHOLDER_APPOINTMENT_CREATE_SEARCH_PROVIDER",
     defaultMessage: "Choose Provider"
   });
-
-  const createProviderOption = provider => ({
-    value: provider.uuid,
-    label: provider.person.display,
-    comments: null,
-    response: PROVIDER_RESPONSES.ACCEPTED
-  });
-
-  const createDropdownOptions = results => {
-    const options = [];
-    forEach(results, provider => {
-      if (
-        provider.attributes.length > 0
-          ? provider.attributes[0].attributeType.display ===
-          availableForAppointments
-          : false
-      ) {
-        options.push(createProviderOption(provider));
-      }
-    });
-    return sortBy(options, providerOption =>
-      providerOption.label.toLowerCase()
-    )
-  };
 
   const [allProviders, setAllProviders] = useState([])
   const [providerOptions, setProviderOptions] = useState([])
