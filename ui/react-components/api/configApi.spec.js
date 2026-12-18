@@ -1,5 +1,5 @@
 import mockAxios from 'jest-mock-axios';
-import {getAppConfigs} from './configApi';
+import {getAppConfigs, getAppSettingValue} from './configApi';
 import {BAHMNI_CONFIG_URL, IMPLEMENTATION_CONFIG_URL} from '../config';
 
 afterEach(() => {
@@ -118,5 +118,48 @@ describe('Bahmni Config Api', () => {
             .not.toHaveBeenCalledWith(
                 `${IMPLEMENTATION_CONFIG_URL}/${appName}/${APP_FILE}`);
         expect(appConfigs.config).toEqual(bahmniConfigMockResponse.config);
+    });
+});
+
+describe('getAppSettingValue', () => {
+    it('should read the property from the module-scoped settings endpoint', async () => {
+        mockAxios.get.mockImplementationOnce(() =>
+            Promise.resolve({
+                data: [
+                    {property: 'bahmni.encountersession.duration', value: '60'},
+                    {property: 'mrs.genders', value: 'M,F'},
+                ],
+            })
+        );
+
+        const value = await getAppSettingValue('mrs.genders', 'commons');
+
+        expect(mockAxios.get).toHaveBeenCalledWith(
+            '/openmrs/ws/rest/v1/bahmni/app/setting?module=commons');
+        expect(value).toEqual('M,F');
+    });
+
+    it('should default to the core module', async () => {
+        mockAxios.get.mockImplementationOnce(() =>
+            Promise.resolve({
+                data: [{property: 'cdss.enable', value: 'true'}],
+            })
+        );
+
+        const value = await getAppSettingValue('cdss.enable');
+
+        expect(mockAxios.get).toHaveBeenCalledWith(
+            '/openmrs/ws/rest/v1/bahmni/app/setting?module=core');
+        expect(value).toEqual('true');
+    });
+
+    it('should return null when the property is not declared', async () => {
+        mockAxios.get.mockImplementationOnce(() =>
+            Promise.resolve({data: []})
+        );
+
+        const value = await getAppSettingValue('not.declared', 'commons');
+
+        expect(value).toBeNull();
     });
 });
