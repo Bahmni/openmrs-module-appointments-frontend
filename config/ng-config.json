@@ -88,7 +88,7 @@
   },
   "Appointments": {
     "Constants": {
-      "homeUrl": "../../bahmni/home",
+      "homeUrl": "/bahmni/home",
       "createServiceUrl": "/openmrs/ws/rest/v1/appointmentService",
       "getServiceLoad": "/openmrs/ws/rest/v1/appointmentService/load",
       "appointmentServiceAttributeTypesUrl": "/openmrs/ws/rest/v1/appointment-service-attribute-types",
